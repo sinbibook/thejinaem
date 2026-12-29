@@ -75,6 +75,31 @@ var HeaderFooterMapper = {
     return (data && data.property && data.property.nameEn) || '';
   },
 
+  // 핵심메시지(con1 동그라미) 글씨·사진 — index / main 공용.
+  // 백오피스 핵심메시지(index.sections[0].signature) 값이 우선이고, 비어 있을 때만
+  // 예전 임포트가 원본 값을 담아 둔 칸으로 채운다.
+  //   글씨 → customFields.property.nameEn (원본 필기체)
+  //   사진 → customFields.property.images 의 외경 (원본 소개 페이지의 같은 동그라미 사진)
+  getCon1Content: function(data) {
+    var cf = (data && data.homepage && data.homepage.customFields) || {};
+    var sections = cf.pages && cf.pages.index && cf.pages.index.sections;
+    var signature = (sections && sections[0] && sections[0].signature) || {};
+    var property = cf.property || {};
+
+    var images = signature.images || [];
+    if (!images.length) {
+      images = (property.images || []).filter(function(img) {
+        return img && img.category === 'property_exterior' && img.url;
+      });
+    }
+    var selected = images.find(function(img) { return img.isSelected; });
+
+    return {
+      title: signature.title || property.nameEn || '',
+      imageUrl: (selected && selected.url) || (images[0] && images[0].url) || ''
+    };
+  },
+
   // 객실 유형 + 구조 조합 (예: "독채형/분리형/ 침대룸2 거실 주방 화장실2")
   // roomStructures 전체를 '/'로 결합 + totalRoomCount(2개 이상이면 개수 표기, 순서: 침대룸·온돌룸·거실·주방·화장실)
   ROOM_STRUCTURE_LABELS: {
@@ -339,6 +364,11 @@ var HeaderFooterMapper = {
     var ybsId = data.property.ybsId;
     var ybsUrl = 'https://rev.yapen.co.kr/external?ypIdx=';
 
+    // 예약 버튼 위 「특가」 배지도 YBS 가 켜진 숙소만 (B·D·J 와 같은 운영 규칙)
+    document.querySelectorAll('[data-ybs-badge]').forEach(function(badge) {
+      badge.style.display = ybsId ? '' : 'none';
+    });
+
     ybsButtons.forEach(function(button) {
       var link = button.querySelector('a');
 
@@ -410,7 +440,7 @@ var HeaderFooterMapper = {
     var cf = (data && data.homepage && data.homepage.customFields) || {};
     var footerMarks = (cf.footer || {});
     var marks = Array.isArray(footerMarks.ruralStayMarks)
-      ? footerMarks.ruralStayMarks.slice(0, 2)
+      ? footerMarks.ruralStayMarks.slice(0, 3)
       : [footerMarks.ruralStayMark];
     var markUrl = marks.some(function (mark) { return mark && mark.url; });
 
@@ -424,8 +454,8 @@ var HeaderFooterMapper = {
         var mark = marks[index];
         var url = mark && mark.url ? String(mark.url) : '';
         img.style.display = url ? 'inline-block' : 'none';
-        img.style.maxWidth = count > 1 ? 'calc((100% - 12px) / 2)' : '';
-        img.style.marginLeft = index && url && marks[0] && marks[0].url ? '12px' : '';
+        img.style.maxWidth = count > 1 ? 'calc((100% - ' + 12 * (count - 1) + 'px) / ' + count + ')' : '';
+        img.style.marginLeft = url && marks.slice(0, index).some(function (prev) { return prev && prev.url; }) ? '12px' : '';
         if (!url) {
           img.removeAttribute('src');
           return;
