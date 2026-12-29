@@ -1,8 +1,9 @@
 // Header Footer Loader - 헤더/푸터 동적 로드 + 메뉴 토글
 var HeaderFooterLoader = {
   init: function() {
-    this.loadHeader();
-    this.loadFooter();
+    // 헤더·푸터 조각이 데이터보다 늦게 오면 로고·YBS·푸터 정보가 빈 채로 남으므로
+    // 둘이 DOM 에 들어간 뒤에 매핑한다 (loadAndMapData 에서 기다린다)
+    this.layoutReady = Promise.all([this.loadHeader(), this.loadFooter()]);
     this.loadAndMapData();
 
     // 화면 크기 변경 시 snb 스크롤 인디케이터 재계산
@@ -30,7 +31,7 @@ var HeaderFooterLoader = {
 
   loadHeader: function() {
     var self = this;
-    fetch('common/header.html')
+    return fetch('common/header.html')
       .then(function(response) { return response.text(); })
       .then(function(html) {
         var wrapper = document.querySelector('.wrapper');
@@ -44,7 +45,7 @@ var HeaderFooterLoader = {
   },
 
   loadFooter: function() {
-    fetch('common/footer.html')
+    return fetch('common/footer.html')
       .then(function(response) { return response.text(); })
       .then(function(html) {
         var wrapper = document.querySelector('.wrapper');
@@ -65,12 +66,13 @@ var HeaderFooterLoader = {
     fetch('standard-template-data.json')
       .then(function(response) { return response.json(); })
       .then(function(data) {
-        // Header/Footer 매핑
-        if (typeof HeaderFooterMapper !== 'undefined') {
+        // Header/Footer 매핑 — 조각이 DOM 에 들어간 뒤에
+        self.layoutReady.then(function() {
+          if (typeof HeaderFooterMapper === 'undefined') return;
           HeaderFooterMapper.mapHeader(data);
           HeaderFooterMapper.mapFooter(data);
           HeaderFooterMapper.mapConsult(data);
-        }
+        }).catch(function(error) { console.error('Header/Footer mapping error:', error); });
 
         // enabled 필드 체크 (nearby-attractions, layout-map)
         self.checkPageEnabled(data);

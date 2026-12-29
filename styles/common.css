@@ -328,6 +328,21 @@ body {
 .header .logo {
   width: 160px;
 }
+/* PC 헤더 로고 — 업로드한 로고의 원래 크기로 보여주되 원본 사이트 최대치(220px)와
+   헤더 높이(100px)를 넘지 않게 막는다. 모바일은 버튼 줄 자리가 없어 160px 그대로 둔다. */
+@media (min-width: 769px) {
+  .header .logo {
+    width: auto;
+    flex-shrink: 0;
+  }
+  .header .logo img {
+    display: block;
+    width: auto;
+    height: auto;
+    max-width: 220px;
+    max-height: 80px;
+  }
+}
 .header .right {
   display: flex;
   align-items: center;
@@ -370,6 +385,17 @@ body {
 .header .right > div a {
   color: #fff;
 }
+/* 헤더 알약 버튼(YBS · 예약 · 메뉴)은 글자 <a> 만 링크라 테두리 안 빈 곳을 누르면 안 열렸다.
+   <a> 의 ::after 를 알약 전체로 펴서 블록 어디를 눌러도 링크가 눌리게 한다 (2026-12-15).
+   「특가」 배지는 pointer-events:none 이라 가리지 않는다. */
+.header .right > div {
+  position: relative;
+}
+.header .right > div a::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+}
 .header .right > div::after {
   display: none;
 }
@@ -378,6 +404,22 @@ body {
 }
 .header .right .btnMenu {
   background-image: url(../images/icon_menu.png);
+}
+/* 예약 버튼 위 「특가」 배지 — YBS(property.ybsId)가 있을 때만 매퍼가 노출한다.
+   PC 는 원본처럼 글자 시작점(왼쪽 45px)에, 아이콘이 빠지는 768px 이하는 버튼 가운데에 얹는다. */
+.header .right .price_badge {
+  position: absolute;
+  top: -13px;
+  left: 45px;
+  width: 45px;
+  height: auto;
+  pointer-events: none;
+}
+@media (max-width: 768px) {
+  .header .right .price_badge {
+    left: 50%;
+    transform: translateX(-50%);
+  }
 }
 /* 헤더 네이버·인스타그램 버튼(socialLinks) — 버튼 줄 맨 앞 [인스타][네이버].
    값이 없으면 숨김(매퍼가 .hidden-social-link 를 뗀다). 높이 30px(알약 35px 안), 폭 auto 로 로고 비율 유지.
@@ -527,9 +569,13 @@ body {
   gap: 30px;
 }
 
+/* 푸터 로고도 헤더와 같은 기준(원래 크기, 최대 220 x 80) */
 .footer .logo {
-  width: 160px;
+  width: 220px;
   margin-bottom: 20px;
+}
+.footer .logo img {
+  max-height: 80px;
 }
 @media (max-width: 1440px) {
   .footer {
@@ -706,6 +752,7 @@ body {
   color: var(--color-primary);
   white-space: normal;
   word-wrap: break-word;
+  width: max-content; /* left:50% 라 폭이 동그라미 절반으로 잡혀 짧은 글씨도 두 줄로 꺾이던 것 방지 */
   max-width: 1200px;
   text-shadow: 2px 2px 4px rgba(0, 0, 0, 0.2);
   text-align: center;
@@ -1751,12 +1798,13 @@ body {
    로고 아래, 연락처 정보(.info) 위에 독립된 줄로 둔다. 정렬은 푸터 텍스트 정렬을 따른다
    (1440 초과: 왼쪽 / 1440 이하: 가운데) — 이미지를 inline-block 으로 두어 text-align 을 탄다.
    표시마크 이미지는 세로형(마크 + 신고번호 박스)이라 폭을 고정(PC 180px / 모바일 160px)하고 높이는 비율에 맡긴다.
-   신고번호가 읽히도록 모바일에서도 160px 아래로 줄이지 않는다. */
+   신고번호가 읽히도록 모바일에서도 160px 아래로 줄이지 않는다. 단 여러 장(최대 3장)은 한 줄에 두고, 칸이 모자라면 매퍼가 장마다 max-width 를 나눠 함께 줄인다. */
 /* .info 는 위 여백(45px)이 있어 이미지 줄 아래가 벌어지므로 그만큼 당겨 로고 쪽 간격(50px)과 맞춘다.
    숨김(display: none)일 때는 여백도 사라져 기존 푸터와 같다. */
 .footer .ruralStayMarkWrap {
   margin-bottom: -20px;
   line-height: 0;
+  font-size: 0; /* inline-block 이미지 사이 줄바꿈 공백을 없애 3장이 한 줄에 맞게 한다 */
 }
 .footer .ruralStayMark {
   display: inline-block;
